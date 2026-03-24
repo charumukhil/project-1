@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/static/css/chatbot.css">
+    <title>RetinAI — Biometric Attendance System</title>
+    <meta name="description"
+        content="RetinAI — AI-powered dual biometric attendance system with face and iris recognition">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;700;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00d4ff;
+            --primary-dark: #0099cc;
+            --accent: #7c3aed;
+            --accent2: #06ffa5;
+            --bg-deep: #020817;
+            --bg-card: rgba(255, 255, 255, 0.04);
+            --bg-card-hover: rgba(255, 255, 255, 0.07);
+            --border: rgba(0, 212, 255, 0.15);
+            --border-active: rgba(0, 212, 255, 0.6);
+            --text: #e2e8f0;
+            --text-muted: #64748b;
+            --error: #f43f5e;
+            --success: #06ffa5;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Animated background */
+        .bg-scene {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(ellipse at 20% 50%, rgba(124, 58, 237, 0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 100%, rgba(6, 255, 165, 0.06) 0%, transparent 50%),
+                #020817;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            from {
+                transform: translateY(0);
+            }
+
+            to {
+                transform: translateY(60px);
+            }
+        }
+
+        /* Floating orbs */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: rgba(0, 212, 255, 0.06);
+            top: -100px;
+            right: -100px;
+            animation: orbFloat 8s ease-in-out infinite;
+        }
+
+        .orb-2 {
+            width: 300px;
+            height: 300px;
+            background: rgba(124, 58, 237, 0.08);
+            bottom: -50px;
+            left: -50px;
+            animation: orbFloat 10s ease-in-out infinite reverse;
+        }
+
+        .orb-3 {
+            width: 200px;
+            height: 200px;
+            background: rgba(6, 255, 165, 0.05);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: orbFloat 6s ease-in-out infinite;
+        }
+
+        @keyframes orbFloat {
+
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+
+            50% {
+                transform: translate(30px, -30px);
+            }
+        }
+
+        /* Login wrapper */
+        .login-wrapper {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 60px;
+            padding: 20px;
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        /* Brand side */
+        .brand-side {
+            flex: 1;
+            max-width: 420px;
+            animation: fadeInLeft 0.8s ease;
+        }
+
+        @keyframes fadeInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .eye-logo {
+            width: 90px;
+            height: 90px;
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .eye-logo svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .brand-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, var(--primary), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+            margin-bottom: 12px;
+        }
+
+        .brand-tag {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            margin-bottom: 40px;
+        }
+
+        .feature-list {
+            list-style: none;
+        }
+
+        .feature-list li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            color: #94a3b8;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+
+        .feat-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .feat-icon.blue {
+            background: rgba(0, 212, 255, 0.12);
+        }
+
+        .feat-icon.purple {
+            background: rgba(124, 58, 237, 0.12);
+        }
+
+        .feat-icon.green {
+            background: rgba(6, 255, 165, 0.1);
+        }
+
+        /* Login card */
+        .login-card {
+            flex: 0 0 420px;
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(24px);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: 24px;
+            padding: 44px;
+            animation: fadeInRight 0.8s ease;
+            box-shadow: 0 0 60px rgba(0, 212, 255, 0.05), 0 32px 64px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .card-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .card-subtitle {
+            font-size: 0.88rem;
+            color: #64748b;
+        }
+
+        /* Form elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 8px;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .input-wrap .icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #475569;
+            font-size: 1rem;
+            pointer-events: none;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px 14px 44px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12);
+            background: rgba(0, 212, 255, 0.04);
+        }
+
+        input::placeholder {
+            color: #334155;
+        }
+
+        /* Password toggle */
+        .pw-toggle {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #475569;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 4px;
+            transition: color 0.2s;
+        }
+
+        .pw-toggle:hover {
+            color: var(--primary);
+        }
+
+        /* Login button */
+        .btn-login {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .btn-login:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0, 212, 255, 0.35);
+        }
+
+        .btn-login:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-login:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .btn-login .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin: 0 auto;
+        }
+
+        .btn-login.loading .btn-text {
+            display: none;
+        }
+
+        .btn-login.loading .spinner {
+            display: block;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Alert */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            margin-bottom: 16px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .alert.show {
+            display: flex;
+        }
+
+        .alert.error {
+            background: rgba(244, 63, 94, 0.12);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            color: #f87171;
+        }
+
+        .alert.success {
+            background: rgba(6, 255, 165, 0.08);
+            border: 1px solid rgba(6, 255, 165, 0.3);
+            color: var(--accent2);
+        }
+
+        /* Demo credentials */
+        .demo-creds {
+            margin-top: 24px;
+            padding: 14px;
+            background: rgba(124, 58, 237, 0.08);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .demo-creds p {
+            font-size: 0.8rem;
+            color: #7c3aed;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .demo-creds code {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        /* Pulse ring animation for eye */
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+
+            50% {
+                transform: scale(1.08);
+                opacity: 0.4;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+        }
+
+        .eye-pulse {
+            animation: pulse-ring 2s ease-in-out infinite;
+        }
+
+        /* Scan line animation */
+        @keyframes scanLine {
+            0% {
+                top: 0%;
+            }
+
+            100% {
+                top: 100%;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .brand-side {
+                display: none;
+            }
+
+            .login-card {
+                flex: 0 0 100%;
+                max-width: 440px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 28px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-scene"></div>
+    <div class="grid-overlay"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <div class="login-wrapper">
+        <!-- Brand Side -->
+        <div class="brand-side">
+            <div class="eye-logo">
+                <svg viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="45" cy="45" r="42" stroke="rgba(0,212,255,0.3)" stroke-width="1.5" />
+                    <circle cx="45" cy="45" r="35" stroke="rgba(0,212,255,0.5)" stroke-width="1.5" class="eye-pulse" />
+                    <ellipse cx="45" cy="45" rx="32" ry="18" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.7)"
+                        stroke-width="1.5" />
+                    <circle cx="45" cy="45" r="11" fill="rgba(124,58,237,0.4)" stroke="#7c3aed" stroke-width="1.5" />
+                    <circle cx="45" cy="45" r="5" fill="#00d4ff" />
+                    <circle cx="48" cy="42" r="2" fill="rgba(255,255,255,0.8)" />
+                    <!-- Iris lines -->
+                    <line x1="45" y1="29" x2="45" y2="34" stroke="rgba(0,212,255,0.5)" stroke-width="1" />
+                    <line x1="45" y1="56" x2="45" y2="61" stroke="rgba(0,212,255,0.5)" stroke-width="1" />
+                    <line x1="29" y1="45" x2="34" y2="45" stroke="rgba(0,212,255,0.5)" stroke-width="1" />
+                    <line x1="56" y1="45" x2="61" y2="45" stroke="rgba(0,212,255,0.5)" stroke-width="1" />
+                </svg>
+            </div>
+            <div class="brand-name">RetinAI</div>
+            <div class="brand-tag">Biometric Attendance Intelligence System</div>
+            <ul class="feature-list">
+                <li>
+                    <div class="feat-icon blue">👁️</div>
+                    <div>
+                        <strong style="color:#e2e8f0">Iris Recognition</strong><br>
+                        Hough Transform + Gabor Filter Analysis
+                    </div>
+                </li>
+                <li>
+                    <div class="feat-icon purple">🧠</div>
+                    <div>
+                        <strong style="color:#e2e8f0">Face Recognition</strong><br>
+                        128-Dimensional Deep Feature Encoding
+                    </div>
+                </li>
+                <li>
+                    <div class="feat-icon green">🔐</div>
+                    <div>
+                        <strong style="color:#e2e8f0">Dual-Factor Auth</strong><br>
+                        Face + Iris for Maximum Security
+                    </div>
+                </li>
+                <li>
+                    <div class="feat-icon blue">📊</div>
+                    <div>
+                        <strong style="color:#e2e8f0">Live Dashboard</strong><br>
+                        Real-Time Attendance Analytics
+                    </div>
+                </li>
+                <li>
+                    <div class="feat-icon purple">🤖</div>
+                    <div>
+                        <strong style="color:#e2e8f0">AI Chatbot</strong><br>
+                        Smart System Assistant
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Login Card -->
+        <div class="login-card">
+            <div class="card-header">
+                <div class="card-title">Admin Portal</div>
+                <div class="card-subtitle">Sign in to the RetinAI Command Center</div>
+            </div>
+
+            <div class="alert error" id="alertError">
+                <span>⚠️</span>
+                <span id="alertErrorText">Invalid credentials</span>
+            </div>
+            <div class="alert success" id="alertSuccess">
+                <span>✅</span>
+                <span>Login successful! Redirecting...</span>
+            </div>
+
+            <form id="loginForm" autocomplete="off">
+                <div class="form-group">
+                    <label>Username</label>
+                    <div class="input-wrap">
+                        <span class="icon">👤</span>
+                        <input type="text" id="username" placeholder="Enter username" autocomplete="off" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="input-wrap">
+                        <span class="icon">🔑</span>
+                        <input type="password" id="password" placeholder="Enter password" autocomplete="off" required>
+                        <button type="button" class="pw-toggle" id="pwToggle" title="Show/hide password">👁</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-login" id="loginBtn">
+                    <span class="btn-text">🚀 &nbsp;Sign In</span>
+                    <div class="spinner"></div>
+                </button>
+            </form>
+
+            <div class="demo-creds">
+                <p>🔑 Demo Credentials</p>
+                <code>admin</code> &nbsp;/&nbsp; <code>admin123</code>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const alertError = document.getElementById('alertError');
+        const alertSuccess = document.getElementById('alertSuccess');
+        const alertErrorText = document.getElementById('alertErrorText');
+        const pwToggle = document.getElementById('pwToggle');
+        const pwInput = document.getElementById('password');
+
+        // Password toggle
+        pwToggle.addEventListener('click', () => {
+            if (pwInput.type === 'password') {
+                pwInput.type = 'text';
+                pwToggle.textContent = '🙈';
+            } else {
+                pwInput.type = 'password';
+                pwToggle.textContent = '👁';
+            }
+        });
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            alertError.classList.remove('show');
+            alertSuccess.classList.remove('show');
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!username || !password) return;
+
+            loginBtn.classList.add('loading');
+            loginBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    alertSuccess.classList.add('show');
+                    setTimeout(() => { window.location.href = data.redirect; }, 1000);
+                } else {
+                    alertErrorText.textContent = data.message || 'Invalid credentials';
+                    alertError.classList.add('show');
+                    loginBtn.classList.remove('loading');
+                    loginBtn.disabled = false;
+                    // Shake animation
+                    loginBtn.style.animation = 'shake 0.3s ease';
+                    setTimeout(() => loginBtn.style.animation = '', 400);
+                }
+            } catch (err) {
+                alertErrorText.textContent = 'Server error. Please try again.';
+                alertError.classList.add('show');
+                loginBtn.classList.remove('loading');
+                loginBtn.disabled = false;
+            }
+        });
+
+        // Enter key support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') loginForm.dispatchEvent(new Event('submit'));
+        });
+
+        // Add shake animation
+        const style = document.createElement('style');
+        style.textContent = `@keyframes shake {
+            0%,100%{transform:translateX(0)}
+            25%{transform:translateX(-8px)}
+            75%{transform:translateX(8px)}
+        }`;
+        document.head.appendChild(style);
+    </script>
+    <script src="/static/js/chatbot-widget.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetinAI — Attendance Scanner</title>
+    <meta name="description" content="RetinAI Biometric Attendance — Face recognition attendance system">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@700;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/chatbot.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        :root {
+            --primary: #00d4ff;
+            --accent: #7c3aed;
+            --green: #06ffa5;
+            --danger: #f43f5e;
+            --warn: #f59e0b;
+            --bg: #020817;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: #e2e8f0;
+        }
+
+        /* ── Animated BG ──────────────────── */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(124, 58, 237, 0.12) 0%, transparent 55%),
+                radial-gradient(ellipse at 80% 20%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+                #020817;
+        }
+
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                linear-gradient(rgba(0, 212, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.025) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: gridMove 30s linear infinite;
+        }
+
+        @keyframes gridMove {
+            from {
+                transform: translateY(0)
+            }
+
+            to {
+                transform: translateY(60px)
+            }
+        }
+
+        /* ── Layout ───────────────────────── */
+        .page {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+        }
+
+        /* ── Header ───────────────────────── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 28px;
+            background: rgba(2, 8, 23, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .eye-svg {
+            width: 36px;
+            height: 36px;
+        }
+
+        .brand {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.25rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary), var(--green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-center {
+            font-size: 0.9rem;
+            color: #64748b;
+            letter-spacing: 0.5px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--green);
+            background: rgba(6, 255, 165, 0.08);
+            border: 1px solid rgba(6, 255, 165, 0.2);
+            border-radius: 20px;
+            padding: 5px 12px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.2
+            }
+        }
+
+        .clock {
+            font-size: 0.85rem;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+            min-width: 80px;
+            text-align: right;
+        }
+
+        .admin-btn {
+            font-size: 0.78rem;
+            text-decoration: none;
+            color: #475569;
+            padding: 6px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .admin-btn:hover {
+            color: var(--primary);
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        /* ── Main scan area ───────────────── */
+        .scanner-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 36px;
+            padding: 20px;
+        }
+
+        /* Camera column */
+        .cam-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            flex: 0 0 auto;
+        }
+
+        .cam-frame {
+            position: relative;
+            width: 480px;
+            height: 360px;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #000;
+            border: 2px solid rgba(0, 212, 255, 0.2);
+            box-shadow: 0 0 60px rgba(0, 212, 255, 0.08), 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .cam-frame video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .cam-frame canvas {
+            display: none;
+        }
+
+        /* Oval face guide */
+        .face-guide {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .face-oval {
+            width: 55%;
+            height: 80%;
+            border-radius: 50%;
+            border: 2px dashed rgba(0, 212, 255, 0.5);
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.38);
+            position: relative;
+            animation: ovalGlow 3s ease-in-out infinite;
+            display: none;
+        }
+
+        @keyframes ovalGlow {
+
+            0%,
+            100% {
+                border-color: rgba(0, 212, 255, 0.5);
+            }
+
+            50% {
+                border-color: rgba(0, 212, 255, 1);
+                box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.25), 0 0 30px rgba(0, 212, 255, 0.2) inset;
+            }
+        }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            top: 0;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            animation: scanDown 1.8s linear infinite;
+            opacity: 0;
+        }
+
+        @keyframes scanDown {
+            0% {
+                top: 0;
+                opacity: 0.8
+            }
+
+            99% {
+                top: 100%;
+                opacity: 0.8
+            }
+
+            100% {
+                top: 0;
+                opacity: 0
+            }
+        }
+
+        /* Corner reticle decorations */
+        .corner {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+        }
+
+        .corner.tl {
+            top: 14px;
+            left: 14px;
+            border-top: 2px solid var(--primary);
+            border-left: 2px solid var(--primary);
+        }
+
+        .corner.tr {
+            top: 14px;
+            right: 14px;
+            border-top: 2px solid var(--primary);
+            border-right: 2px solid var(--primary);
+        }
+
+        .corner.bl {
+            bottom: 14px;
+            left: 14px;
+            border-bottom: 2px solid var(--primary);
+            border-left: 2px solid var(--primary);
+        }
+
+        .corner.br {
+            bottom: 14px;
+            right: 14px;
+            border-bottom: 2px solid var(--primary);
+            border-right: 2px solid var(--primary);
+        }
+
+        /* Idle overlay */
+        .cam-idle {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .cam-idle .big-icon {
+            font-size: 4rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-10px)
+            }
+        }
+
+        .cam-idle p {
+            font-size: 0.9rem;
+            color: #64748b;
+            text-align: center;
+            padding: 0 30px;
+            line-height: 1.6;
+        }
+
+        /* Scanning animation overlay */
+        .cam-scanning {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: none;
+            background: rgba(0, 212, 255, 0.03);
+        }
+
+        /* Controls below camera */
+        .cam-controls {
+            display: flex;
+            gap: 12px;
+            width: 480px;
+        }
+
+        .btn-main {
+            flex: 1;
+            padding: 15px 24px;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.25);
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-scan {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--primary);
+            display: none;
+        }
+
+        .btn-scan:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 212, 255, 0.2);
+        }
+
+        .btn-scan:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* Status line */
+        .status-line {
+            font-size: 0.85rem;
+            text-align: center;
+            min-height: 22px;
+            transition: color 0.3s;
+            padding: 2px;
+        }
+
+        .status-line.idle {
+            color: #475569;
+        }
+
+        .status-line.active {
+            color: var(--warn);
+        }
+
+        .status-line.ok {
+            color: var(--green);
+        }
+
+        .status-line.fail {
+            color: var(--danger);
+        }
+
+        /* Confidence bar */
+        .conf-bar {
+            width: 480px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .conf-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            white-space: nowrap;
+        }
+
+        .conf-track {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .conf-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--primary));
+            transition: width 0.6s ease;
+        }
+
+        .conf-pct {
+            font-size: 0.78rem;
+            color: var(--primary);
+            font-weight: 700;
+            width: 36px;
+            text-align: right;
+        }
+
+        /* ── Info Panel (right) ───────────── */
+        .info-panel {
+            width: 280px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .info-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+
+        .info-card h4 {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .stat-row:last-child {
+            border: none;
+        }
+
+        .stat-key {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .stat-val {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* Recent attendance list */
+        .att-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .att-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            background: rgba(255, 255, 255, 0.025);
+            border-radius: 10px;
+            animation: attIn 0.3s ease;
+        }
+
+        @keyframes attIn {
+            from {
+                opacity: 0;
+                transform: translateX(10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0)
+            }
+        }
+
+        .att-av {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, var(--accent), var(--primary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .att-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .att-name {
+            font-size: 0.82rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .att-time {
+            font-size: 0.7rem;
+            color: #64748b;
+        }
+
+        .att-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            flex-shrink: 0;
+        }
+
+        .att-badge.in {
+            background: rgba(6, 255, 165, 0.1);
+            color: var(--green);
+            border: 1px solid rgba(6, 255, 165, 0.2);
+        }
+
+        .att-badge.out {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--primary);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        /* How to use */
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .step p {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        /* ── Footer ───────────────────────── */
+        footer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 32px;
+            padding: 10px 28px;
+            background: rgba(2, 8, 23, 0.8);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.78rem;
+            color: #334155;
+            flex-wrap: wrap;
+        }
+
+        footer span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        footer b {
+            color: var(--primary);
+        }
+
+        /* ── SUCCESS OVERLAY ──────────────── */
+        .success-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(2, 8, 23, 0.93);
+            backdrop-filter: blur(14px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 18px;
+            cursor: pointer;
+        }
+
+        .success-overlay.show {
+            display: flex;
+            animation: fadeIn 0.35s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        .suc-icon {
+            font-size: 6rem;
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0)
+            }
+
+            to {
+                transform: scale(1)
+            }
+        }
+
+        .suc-welcome {
+            font-size: 1rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .suc-name {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary), var(--green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+        }
+
+        .suc-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 30px;
+            padding: 10px 28px;
+        }
+
+        .suc-badge.in {
+            background: rgba(6, 255, 165, 0.1);
+            border: 1px solid rgba(6, 255, 165, 0.3);
+            color: var(--green);
+        }
+
+        .suc-badge.out {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--primary);
+        }
+
+        .suc-details {
+            font-size: 0.88rem;
+            color: #64748b;
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        .suc-conf {
+            font-size: 0.78rem;
+            color: #334155;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 20px;
+            padding: 4px 14px;
+        }
+
+        .suc-close {
+            font-size: 0.8rem;
+            color: #334155;
+            margin-top: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 0.5
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+        .suc-countdown {
+            font-size: 2rem;
+            font-weight: 900;
+            color: rgba(0, 212, 255, 0.3);
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg"></div>
+    <div class="grid-bg"></div>
+
+    <div class="page">
+
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <svg class="eye-svg" viewBox="0 0 50 50" fill="none">
+                    <ellipse cx="25" cy="25" rx="22" ry="13" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.7)"
+                        stroke-width="1.5" />
+                    <circle cx="25" cy="25" r="7" fill="rgba(124,58,237,0.5)" stroke="#7c3aed" stroke-width="1.5" />
+                    <circle cx="25" cy="25" r="3" fill="#00d4ff" />
+                    <circle cx="27" cy="23" r="1.2" fill="rgba(255,255,255,0.9)" />
+                </svg>
+                <span class="brand">RetinAI</span>
+            </div>
+            <div class="header-center">Biometric Attendance System</div>
+            <div class="header-right">
+                <div class="live-badge">
+                    <div class="dot"></div>LIVE
+                </div>
+                <div class="clock" id="clock">--:--:--</div>
+                <a href="/admin" class="admin-btn">🔒 Admin</a>
+            </div>
+        </header>
+
+        <!-- Scanner Area -->
+        <div class="scanner-area">
+
+            <!-- Camera + controls -->
+            <div class="cam-col">
+
+                <!-- Camera frame -->
+                <div class="cam-frame" id="camFrame">
+                    <video id="video" autoplay playsinline muted></video>
+                    <canvas id="canvas"></canvas>
+
+                    <!-- Corner decorations -->
+                    <div class="corner tl"></div>
+                    <div class="corner tr"></div>
+                    <div class="corner bl"></div>
+                    <div class="corner br"></div>
+
+                    <!-- Face oval guide (shown when camera on) -->
+                    <div class="face-guide" id="faceGuide">
+                        <div class="face-oval" id="faceOval">
+                            <div class="scan-line" id="scanLine"></div>
+                        </div>
+                    </div>
+
+                    <!-- Idle state -->
+                    <div class="cam-idle" id="camIdle">
+                        <div class="big-icon">👁️</div>
+                        <p>Click <strong>Start Camera</strong> to begin.<br>Align your face in the oval and press
+                            <strong>Scan Now</strong>.
+                        </p>
+                    </div>
+
+                    <div class="cam-scanning" id="camScanning"></div>
+                </div>
+
+                <!-- Confidence bar -->
+                <div class="conf-bar" id="confBar">
+                    <span class="conf-label">Recognition</span>
+                    <div class="conf-track">
+                        <div class="conf-fill" id="confFill" style="width:0%"></div>
+                    </div>
+                    <span class="conf-pct" id="confPct">0%</span>
+                </div>
+
+                <!-- Buttons -->
+                <div class="cam-controls">
+                    <button class="btn-main btn-start" id="btnStart" onclick="startCamera()">
+                        <span>▶</span><span>Start Camera</span>
+                    </button>
+                    <button class="btn-main btn-scan" id="btnScan" onclick="scanFace()" disabled>
+                        <span id="scanIcon">🔍</span>
+                        <span id="scanTxt">Scan Now</span>
+                        <div class="spinner" id="scanSpinner"></div>
+                    </button>
+                </div>
+
+                <!-- Status -->
+                <div class="status-line idle" id="statusLine">Camera not started — click Start Camera to begin</div>
+            </div>
+
+            <!-- Info panel -->
+            <div class="info-panel">
+
+                <!-- Stats card -->
+                <div class="info-card">
+                    <h4>📊 Today's Summary</h4>
+                    <div class="stat-row">
+                        <span class="stat-key">Present Today</span>
+                        <span class="stat-val" id="statPresent">—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-key">Registered</span>
+                        <span class="stat-val" id="statTotal">—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-key">Date</span>
+                        <span class="stat-val" id="statDate">—</span>
+                    </div>
+                </div>
+
+
+
+                <!-- How to use -->
+                <div class="info-card">
+                    <h4>ℹ️ How to Use</h4>
+                    <div class="steps">
+                        <div class="step">
+                            <div class="step-num">1</div>
+                            <p>Click <strong>Start Camera</strong></p>
+                        </div>
+                        <div class="step">
+                            <div class="step-num">2</div>
+                            <p>Align your face in the oval guide</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-num">3</div>
+                            <p>Click <strong>Scan Now</strong></p>
+                        </div>
+                        <div class="step">
+                            <div class="step-num">4</div>
+                            <p>Attendance marked automatically ✅</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer stats -->
+        <footer>
+            <span>Students present today: <b id="footPresent">—</b></span>
+            <span>Total registered: <b id="footTotal">—</b></span>
+            <span>Powered by RetinAI v2.0</span>
+        </footer>
+
+    </div>
+
+    <!-- Success Overlay -->
+    <div class="success-overlay" id="successOverlay" onclick="closeSuccess()">
+        <div class="suc-icon" id="sucIcon">✅</div>
+        <div class="suc-welcome">Welcome back,</div>
+        <div class="suc-name" id="sucName">—</div>
+        <div class="suc-badge" id="sucBadge">✅ Checked In</div>
+        <div class="suc-details" id="sucDetails"></div>
+        <div class="suc-conf" id="sucConf"></div>
+        <div class="suc-countdown" id="sucCountdown">5</div>
+        <div class="suc-close">Tap anywhere to dismiss</div>
+    </div>
+
+    <script src="/static/js/chatbot-widget.js"></script>
+    <script>
+        // ── Clock ────────────────────────────
+        function tick() {
+            const now = new Date();
+            document.getElementById('clock').textContent =
+                now.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+            const d = now.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+            document.getElementById('statDate').textContent = d;
+        }
+        setInterval(tick, 1000); tick();
+
+        // ── Stats ────────────────────────────
+        let recentScans = [];
+
+        async function loadStats() {
+            try {
+                const r = await fetch('/api/chat', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: 'show system statistics' })
+                });
+                const d = await r.json();
+                const txt = d.response || '';
+                const p = txt.match(/Present Today:\s*\*\*(\d+)\*\*/);
+                const t = txt.match(/Registered:\s*\*\*(\d+)\*\*/) || txt.match(/Registered Users:\s*\*\*(\d+)\*\*/);
+                if (p) { document.getElementById('statPresent').textContent = p[1]; document.getElementById('footPresent').textContent = p[1]; }
+                if (t) { document.getElementById('statTotal').textContent = t[1]; document.getElementById('footTotal').textContent = t[1]; }
+
+            } catch (e) { }
+        }
+        loadStats();
+
+        // ── Camera ───────────────────────────
+        let stream = null;
+
+        async function startCamera() {
+            const idle = document.getElementById('camIdle');
+            const oval = document.getElementById('faceOval');
+            const scanLine = document.getElementById('scanLine');
+            const btnStart = document.getElementById('btnStart');
+            const btnScan = document.getElementById('btnScan');
+            const video = document.getElementById('video');
+
+            // Check if mediaDevices API is available (requires HTTPS or localhost)
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                // Try legacy fallback
+                const legacyGetUserMedia = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+                if (legacyGetUserMedia) {
+                    try {
+                        await new Promise((resolve, reject) => {
+                            legacyGetUserMedia.call(navigator,
+                                { video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' } },
+                                (s) => { stream = s; resolve(); },
+                                (e) => reject(e)
+                            );
+                        });
+                    } catch (e) {
+                        setStatus('Camera access denied: ' + e.message, 'fail');
+                        return;
+                    }
+                } else {
+                    // No camera API available at all
+                    const isLocalhost = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+                    if (!isLocalhost) {
+                        setStatus('Camera requires a secure context. Please access via http://127.0.0.1:5000 instead.', 'fail');
+                    } else {
+                        setStatus('Camera API not available. Please use a modern browser (Chrome, Firefox, Edge).', 'fail');
+                    }
+                    return;
+                }
+            }
+
+            try {
+                if (!stream) {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+                    });
+                }
+                video.srcObject = stream;
+                idle.style.display = 'none';
+                oval.style.display = 'block';
+                scanLine.style.opacity = '0.7';
+
+                // Update start button to Stop
+                btnStart.innerHTML = '<span>⏹</span><span>Stop</span>';
+                btnStart.style.background = 'rgba(244,63,94,0.12)';
+                btnStart.style.border = '1px solid rgba(244,63,94,0.3)';
+                btnStart.style.color = '#f43f5e';
+                btnStart.onclick = stopCamera;
+
+                // Show scan button
+                btnScan.style.display = 'flex';
+                setTimeout(() => { btnScan.disabled = false; }, 800);
+
+                setStatus('Camera active — align your face in the oval, then click Scan Now', 'active');
+            } catch (e) {
+                setStatus('Camera access denied: ' + e.message + '. Please allow camera permissions.', 'fail');
+            }
+        }
+
+        function stopCamera() {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+            stream = null;
+            const video = document.getElementById('video');
+            video.srcObject = null;
+            document.getElementById('camIdle').style.display = 'flex';
+            document.getElementById('faceOval').style.display = 'none';
+            const btnStart = document.getElementById('btnStart');
+            btnStart.innerHTML = '<span>▶</span><span>Start Camera</span>';
+            btnStart.style.cssText = '';
+            btnStart.onclick = startCamera;
+            document.getElementById('btnScan').style.display = 'none';
+            document.getElementById('confBar').style.display = 'none';
+            setStatus('Camera stopped', 'idle');
+        }
+
+        // ── Face Scan ────────────────────────
+        async function scanFace() {
+            if (!stream) { alert('Please start the camera first.'); return; }
+
+            const btnScan = document.getElementById('btnScan');
+            const scanIcon = document.getElementById('scanIcon');
+            const scanTxt = document.getElementById('scanTxt');
+            const spinner = document.getElementById('scanSpinner');
+
+            // Disable + show spinner
+            btnScan.disabled = true;
+            scanIcon.style.display = 'none';
+            scanTxt.textContent = 'Scanning...';
+            spinner.style.display = 'block';
+            setStatus('Analyzing face — hold still...', 'active');
+
+            // Flash the frame
+            const scanning = document.getElementById('camScanning');
+            scanning.style.display = 'block';
+
+            const img = captureFrame();
+
+            try {
+                const res = await fetch('/api/student/face-scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ face_image: img })
+                });
+                const data = await res.json();
+                scanning.style.display = 'none';
+
+                // Show confidence
+                if (data.face_confidence !== undefined) {
+                    showConf(data.face_confidence);
+                }
+
+                if (data.authenticated) {
+                    setStatus('Face recognized! Marking attendance...', 'ok');
+                    addRecentScan(data);
+                    setTimeout(() => showSuccess(data), 400);
+                    loadStats();
+                } else {
+                    setStatus('Not recognized — please ensure your face is fully visible and try again', 'fail');
+                    // Flash red on frame
+                    document.getElementById('camFrame').style.boxShadow = '0 0 0 3px rgba(244,63,94,0.6)';
+                    setTimeout(() => {
+                        document.getElementById('camFrame').style.boxShadow = '0 0 60px rgba(0,212,255,0.08)';
+                    }, 1200);
+                }
+            } catch (e) {
+                scanning.style.display = 'none';
+                setStatus('Error connecting to server. Please try again.', 'fail');
+            } finally {
+                btnScan.disabled = false;
+                scanIcon.style.display = 'inline';
+                scanTxt.textContent = 'Scan Now';
+                spinner.style.display = 'none';
+            }
+        }
+
+        function captureFrame() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            return canvas.toDataURL('image/jpeg', 0.92);
+        }
+
+        // ── Helpers ──────────────────────────
+        function setStatus(msg, cls) {
+            const el = document.getElementById('statusLine');
+            el.textContent = msg;
+            el.className = 'status-line ' + (cls || 'idle');
+        }
+
+        function showConf(pct) {
+            const bar = document.getElementById('confBar');
+            bar.style.display = 'flex';
+            document.getElementById('confFill').style.width = pct + '%';
+            document.getElementById('confPct').textContent = pct + '%';
+        }
+
+        function addRecentScan(data) {
+            recentScans.unshift(data);
+            if (recentScans.length > 5) recentScans.pop();
+            const list = document.getElementById('recentList');
+            if (list) {
+                list.innerHTML = recentScans.map(s => `
+        <div class="att-item">
+        <div class="att-av">${(s.name || '?')[0].toUpperCase()}</div>
+        <div class="att-info">
+            <div class="att-name">${s.name}</div>
+            <div class="att-time">${s.timestamp} · ${s.department || ''}</div>
+        </div>
+        <div class="att-badge ${s.action === 'check_in' ? 'in' : 'out'}">
+            ${s.action === 'check_in' ? 'IN' : 'OUT'}
+        </div>
+        </div>
+    `).join('');
+            }
+        }
+
+        // ── Success overlay ───────────────────
+        let countdownTimer = null;
+
+        function showSuccess(data) {
+            const overlay = document.getElementById('successOverlay');
+            const isIn = data.action === 'check_in';
+
+            document.getElementById('sucIcon').textContent = isIn ? '✅' : '👋';
+            document.getElementById('sucName').textContent = data.name || 'Student';
+            const badge = document.getElementById('sucBadge');
+            badge.textContent = isIn ? '✅  Checked In' : '🔄  Checked Out';
+            badge.className = 'suc-badge ' + (isIn ? 'in' : 'out');
+            document.getElementById('sucDetails').innerHTML =
+                `${data.date} &nbsp;·&nbsp; ${data.timestamp}<br>${data.department || ''}`;
+            document.getElementById('sucConf').textContent =
+                data.face_confidence ? `Face confidence: ${data.face_confidence}%` : '';
+
+            overlay.classList.add('show');
+
+            let c = 5;
+            document.getElementById('sucCountdown').textContent = c;
+            if (countdownTimer) clearInterval(countdownTimer);
+            countdownTimer = setInterval(() => {
+                c--;
+                document.getElementById('sucCountdown').textContent = c;
+                if (c <= 0) { clearInterval(countdownTimer); closeSuccess(); }
+            }, 1000);
+        }
+
+        function closeSuccess() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            document.getElementById('successOverlay').classList.remove('show');
+            document.getElementById('confBar').style.display = 'none';
+            setStatus('Ready — click Scan Now for next student', 'active');
+        }
+    </script>
+</body>
+
+</html>

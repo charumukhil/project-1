@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetinAI Dashboard</title>
+    <meta name="description" content="RetinAI Admin Dashboard - Biometric Attendance Management">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;700;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-eye">
+                <svg viewBox="0 0 50 50" fill="none">
+                    <ellipse cx="25" cy="25" rx="22" ry="13" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.7)"
+                        stroke-width="1.5" />
+                    <circle cx="25" cy="25" r="7" fill="rgba(124,58,237,0.5)" stroke="#7c3aed" stroke-width="1.5" />
+                    <circle cx="25" cy="25" r="3" fill="#00d4ff" />
+                    <circle cx="27" cy="23" r="1.2" fill="rgba(255,255,255,0.9)" />
+                </svg>
+            </div>
+            <span class="logo-text">RetinAI</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-tab="overview" id="nav-overview">
+                <span class="nav-icon">📊</span><span class="nav-label">Overview</span>
+            </a>
+            <a href="#" class="nav-item" data-tab="register" id="nav-register">
+                <span class="nav-icon">➕</span><span class="nav-label">Register User</span>
+            </a>
+            <a href="#" class="nav-item" data-tab="scan" id="nav-scan">
+                <span class="nav-icon">👁️</span><span class="nav-label">Scan Station</span>
+            </a>
+            <a href="#" class="nav-item" data-tab="attendance" id="nav-attendance">
+                <span class="nav-icon">📋</span><span class="nav-label">Attendance</span>
+            </a>
+            <a href="#" class="nav-item" data-tab="users" id="nav-users">
+                <span class="nav-icon">👥</span><span class="nav-label">Users</span>
+            </a>
+            <a href="#" class="nav-item" data-tab="chatbot" id="nav-chatbot">
+                <span class="nav-icon">🤖</span><span class="nav-label">AI Assistant</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="user-avatar">{{ admin[0]|upper }}</div>
+                <div>
+                    <div class="user-name">{{ admin }}</div>
+                    <div class="user-role">Administrator</div>
+                </div>
+            </div>
+            <button class="btn-logout" id="btnLogout" title="Logout">⏻</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+
+        <!-- Top bar -->
+        <header class="topbar">
+            <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            <div class="topbar-title" id="topbarTitle">System Overview</div>
+            <div class="topbar-right">
+                <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+                <div class="topbar-time" id="topbarTime">--:--:--</div>
+            </div>
+        </header>
+
+        <!-- ===== TAB: OVERVIEW ===== -->
+        <section class="tab-content active" id="tab-overview">
+            <div class="stats-grid">
+                <div class="stat-card" id="statUsers">
+                    <div class="stat-icon blue">👥</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="statUsersVal">--</div>
+                        <div class="stat-label">Registered Users</div>
+                    </div>
+                    <div class="stat-trend up">↑ Active</div>
+                </div>
+                <div class="stat-card" id="statPresent">
+                    <div class="stat-icon green">✅</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="statPresentVal">--</div>
+                        <div class="stat-label">Present Today</div>
+                    </div>
+                    <div class="stat-trend up">↑ Today</div>
+                </div>
+                <div class="stat-card" id="statAccuracy">
+                    <div class="stat-icon purple">🎯</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="statAccuracyVal">--%</div>
+                        <div class="stat-label">System Accuracy</div>
+                    </div>
+                    <div class="stat-trend up">↑ High</div>
+                </div>
+                <div class="stat-card" id="statAuths">
+                    <div class="stat-icon cyan">🔐</div>
+                    <div class="stat-body">
+                        <div class="stat-value" id="statAuthsVal">--</div>
+                        <div class="stat-label">Total Authentications</div>
+                    </div>
+                    <div class="stat-trend up">↑ All time</div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header-row">
+                        <h3 class="card-title-text">Today's Attendance</h3>
+                        <button class="btn-sm" onclick="loadTodayAttendance()">🔄 Refresh</button>
+                    </div>
+                    <div class="attendance-list" id="overviewAttendanceList">
+                        <div class="loading-state">Loading...</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header-row">
+                        <h3 class="card-title-text">System Status</h3>
+                        <span class="badge-green">Operational</span>
+                    </div>
+                    <div class="status-list">
+                        <div class="status-row"><span>Face Recognition Engine</span><span class="status-ok">●
+                                Online</span></div>
+                        <div class="status-row"><span>Iris Analysis Module</span><span class="status-ok">● Online</span>
+                        </div>
+                        <div class="status-row"><span>SQLite Database</span><span class="status-ok">● Connected</span>
+                        </div>
+                        <div class="status-row"><span>Authentication API</span><span class="status-ok">● Ready</span>
+                        </div>
+                        <div class="status-row"><span>AI Chatbot</span><span class="status-ok">● Active</span></div>
+                        <div class="status-row"><span>Attendance Logger</span><span class="status-ok">● Running</span>
+                        </div>
+                    </div>
+                    <div class="card-footer-note">Last checked: <span id="lastChecked">Just now</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== TAB: REGISTER ===== -->
+        <section class="tab-content" id="tab-register">
+            <div class="page-header">
+                <h2>Register New User</h2>
+                <p>Look directly at the camera — retina is automatically extracted from your face scan</p>
+            </div>
+            <div class="register-layout">
+                <!-- Form -->
+                <div class="card reg-form-card">
+                    <h3 class="section-title">User Information</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>User ID *</label>
+                            <input type="text" id="regUserId" placeholder="e.g. USR004" class="inp">
+                        </div>
+                        <div class="form-group">
+                            <label>Full Name *</label>
+                            <input type="text" id="regName" placeholder="e.g. John Doe" class="inp">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="regEmail" placeholder="user@company.com" class="inp">
+                        </div>
+                        <div class="form-group">
+                            <label>Department</label>
+                            <select id="regDept" class="inp">
+                                <option>Engineering</option>
+                                <option>Marketing</option>
+                                <option>HR</option>
+                                <option>Finance</option>
+                                <option>Operations</option>
+                                <option>Management</option>
+                                <option>IT</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <select id="regRole" class="inp">
+                            <option value="employee">Employee</option>
+                            <option value="manager">Manager</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <h3 class="section-title" style="margin-top:28px">Retina Extraction <span style="font-size:0.72rem;font-weight:400;color:#64748b;text-transform:none;letter-spacing:0">via face scan</span></h3>
+
+                    <!-- Single unified biometric panel -->
+                    <div class="unified-bio-panel">
+
+                        <!-- Face scan ring wrapper -->
+                        <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+
+                            <!-- Outer glow ring (inactive) -->
+                            <div id="faceScanRing" style="
+                                position:relative;
+                                width:280px;height:280px;
+                                border-radius:50%;
+                                background:rgba(0,212,255,0.04);
+                                box-shadow:0 0 0 3px rgba(0,212,255,0.15), 0 0 40px rgba(0,212,255,0.05);
+                                flex-shrink:0;
+                            ">
+                                <!-- Circle camera crop -->
+                                <div id="bioCamBox" style="
+                                    position:absolute;inset:6px;
+                                    border-radius:50%;
+                                    overflow:hidden;
+                                    background:#0a0f1e;
+                                ">
+                                    <video id="bioVideoReg" autoplay playsinline muted style="
+                                        display:none;
+                                        width:100%;height:100%;
+                                        object-fit:cover;
+                                        transform:scale(1.3);
+                                        transform-origin:center 35%;
+                                    "></video>
+                                    <canvas id="bioCanvasReg" style="display:none"></canvas>
+                                    <img id="bioPreviewReg" style="
+                                        display:none;
+                                        width:100%;height:100%;
+                                        object-fit:cover;
+                                        transform:scale(1.3);
+                                        transform-origin:center 35%;
+                                    ">
+
+                                    <!-- Idle state -->
+                                    <div id="bioPlaceholderReg" style="
+                                        display:flex;flex-direction:column;
+                                        align-items:center;justify-content:center;
+                                        position:absolute;inset:0;
+                                        background:radial-gradient(circle,rgba(0,212,255,0.06) 0%,rgba(0,0,0,0.9) 100%);
+                                        gap:10px;
+                                    ">
+                                        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                                            <!-- Eye / Retina icon -->
+                                            <ellipse cx="32" cy="32" rx="22" ry="13" stroke="rgba(0,212,255,0.35)" stroke-width="1.5"/>
+                                            <circle cx="32" cy="32" r="9" stroke="rgba(0,212,255,0.5)" stroke-width="1.5" stroke-dasharray="3 2"/>
+                                            <circle cx="32" cy="32" r="4.5" fill="rgba(0,212,255,0.15)" stroke="rgba(0,212,255,0.7)" stroke-width="1.2"/>
+                                            <circle cx="32" cy="32" r="1.5" fill="rgba(0,212,255,0.9)"/>
+                                            <circle cx="34" cy="30" r="1" fill="rgba(255,255,255,0.6)"/>
+                                        </svg>
+                                        <span style="color:rgba(0,212,255,0.5);font-size:0.7rem;letter-spacing:1.2px;font-weight:600">RETINA SCAN</span>
+                                    </div>
+
+                                    <!-- Active scan overlay — just a soft inner glow, no shapes -->
+                                    <div id="bioScanGuide" style="
+                                        display:none;
+                                        position:absolute;inset:0;
+                                        pointer-events:none;
+                                        background:radial-gradient(circle at 48% 38%, rgba(0,212,255,0.07) 0%, transparent 70%);
+                                        animation:faceGlow 2s ease-in-out infinite;
+                                    "></div>
+                                </div>
+
+                                <!-- Spinning scan ring (shown when camera active) -->
+                                <div id="faceScanSpinner" style="
+                                    display:none;
+                                    position:absolute;inset:0;
+                                    border-radius:50%;
+                                    border:2.5px solid transparent;
+                                    border-top:2.5px solid rgba(0,212,255,0.9);
+                                    border-right:2.5px solid rgba(0,212,255,0.4);
+                                    animation:spinRing 2.5s linear infinite;
+                                    pointer-events:none;
+                                "></div>
+
+                                <!-- Captured success ring -->
+                                <div id="faceScanSuccess" style="
+                                    display:none;
+                                    position:absolute;inset:0;
+                                    border-radius:50%;
+                                    box-shadow:0 0 0 3px rgba(6,255,165,0.8), 0 0 30px rgba(6,255,165,0.25);
+                                    pointer-events:none;
+                                "></div>
+                            </div>
+
+                            <!-- Status label under circle -->
+                            <div class="bio-status" id="bioStatusReg" style="text-align:center;font-size:0.8rem;color:#64748b;letter-spacing:0.3px">
+                                Start camera — retina will be extracted from your face
+                            </div>
+                        </div>
+
+                        <!-- Biometric confidence bar (shown after capture) -->
+                        <div id="bioScoreBars" style="display:none;margin-top:14px;gap:6px;flex-direction:column">
+                            <div style="display:flex;align-items:center;gap:10px;font-size:0.75rem">
+                                <span style="color:#64748b;min-width:90px">Retina Match</span>
+                                <div style="flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:3px">
+                                    <div id="faceScoreBar" style="height:100%;border-radius:3px;background:linear-gradient(90deg,#7c3aed,#00d4ff);width:0%;transition:width 0.6s"></div>
+                                </div>
+                                <span id="faceScorePct" style="color:#00d4ff;font-weight:700;min-width:36px;text-align:right">0%</span>
+                            </div>
+                            <div style="display:none">
+                                <div id="irisScoreBar" style="width:0%"></div>
+                                <span id="irisScorePct">0%</span>
+                            </div>
+                        </div>
+
+                        <div class="bio-actions" style="margin-top:16px">
+                            <button class="btn-bio" id="btnStartBioReg" onclick="startBioCamera()">▶ Start Camera</button>
+                            <button class="btn-bio accent" id="btnCaptureBioReg" onclick="captureBiometrics()" disabled>📸 Capture</button>
+                        </div>
+                    </div>
+
+                    <style>
+                        @keyframes spinRing {
+                            from { transform: rotate(0deg); }
+                            to   { transform: rotate(360deg); }
+                        }
+                        @keyframes faceGlow {
+                            0%, 100% { opacity: 0.6; }
+                            50%      { opacity: 1; }
+                        }
+                        @keyframes pulseRing {
+                            0%, 100% { box-shadow: 0 0 0 3px rgba(0,212,255,0.2), 0 0 40px rgba(0,212,255,0.05); }
+                            50%      { box-shadow: 0 0 0 4px rgba(0,212,255,0.6), 0 0 60px rgba(0,212,255,0.15); }
+                        }
+                        .unified-bio-panel {
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                        }
+                        /* When camera is active, animate the outer ring */
+                        #faceScanRing.scanning {
+                            animation: pulseRing 2s ease-in-out infinite;
+                        }
+                    </style>
+
+                    <!-- Hidden legacy elements kept for JS compat (not visible) -->
+                    <canvas id="faceCanvasReg" style="display:none"></canvas>
+                    <canvas id="irisCanvasReg" style="display:none"></canvas>
+
+                    <div class="alert-box" id="regAlert" style="display:none"></div>
+                    <button class="btn-primary full-width" id="btnRegister" onclick="registerUser()">
+                        <span id="regBtnText">✅ Register User</span>
+                        <div class="mini-spinner" id="regSpinner" style="display:none"></div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== TAB: SCAN STATION ===== -->
+        <section class="tab-content" id="tab-scan">
+            <div class="page-header">
+                <h2>Biometric Scan Station</h2>
+                <p>Present face to camera for automatic attendance marking</p>
+            </div>
+            <div class="scan-layout">
+                <div class="card scan-card">
+                    <div class="scan-cam-area">
+                        <video id="scanVideo" autoplay playsinline muted></video>
+                        <canvas id="scanCanvas" style="display:none"></canvas>
+                        <div class="scan-reticle" id="scanReticle">
+                            <div class="reticle-corner tl"></div>
+                            <div class="reticle-corner tr"></div>
+                            <div class="reticle-corner bl"></div>
+                            <div class="reticle-corner br"></div>
+                            <div class="reticle-label" id="reticleLabel">Position face here</div>
+                        </div>
+                        <div class="scan-idle-overlay" id="scanIdleOverlay">
+                            <div class="idle-icon">👁️</div>
+                            <div class="idle-text">Click Start to begin scanning</div>
+                        </div>
+                    </div>
+                    <div class="scan-controls">
+                        <button class="btn-primary" id="btnStartScan" onclick="startScanStation()">▶ Start
+                            Scanner</button>
+                        <button class="btn-danger" id="btnStopScan" onclick="stopScanStation()" style="display:none">⏹
+                            Stop</button>
+                        <button class="btn-bio accent" id="btnScanNow" onclick="performScan()" style="display:none">🔍
+                            Scan Now</button>
+                    </div>
+                    <div class="scan-status-bar" id="scanStatusBar">
+                        <div class="ssb-item"><span>Status:</span><span id="ssbStatus" class="status-idle">Idle</span>
+                        </div>
+                        <div class="ssb-item"><span>Face:</span><span id="ssbFace">—</span></div>
+                        <div class="ssb-item"><span>Confidence:</span><span id="ssbConf">—</span></div>
+                    </div>
+                </div>
+
+                <div class="card scan-result-card">
+                    <h3 class="section-title">Authentication Result</h3>
+                    <div class="auth-result" id="authResult">
+                        <div class="auth-idle">
+                            <div style="font-size:3rem">🔐</div>
+                            <p>No scan yet</p>
+                            <small>Start the scanner and press Scan Now</small>
+                        </div>
+                    </div>
+                    <div class="recent-scans" id="recentScans">
+                        <h4>Recent Scans</h4>
+                        <div class="scan-log" id="scanLog"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== TAB: ATTENDANCE ===== -->
+        <section class="tab-content" id="tab-attendance">
+            <div class="page-header">
+                <h2>Attendance Report</h2>
+                <p>View and manage all attendance records</p>
+            </div>
+            <div class="card">
+                <div class="card-header-row">
+                    <div class="tab-pills">
+                        <button class="pill active" onclick="switchAttTab('today', this)">Today</button>
+                        <button class="pill" onclick="switchAttTab('all', this)">All Records</button>
+                    </div>
+                    <div class="table-controls">
+                        <input type="text" id="attSearch" class="inp-sm" placeholder="🔍 Search name...">
+                        <button class="btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+                        <button class="btn-sm" onclick="loadAttendance()">🔄 Refresh</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table" id="attTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>User ID</th>
+                                <th>Name</th>
+                                <th>Date</th>
+                                <th>Time In</th>
+                                <th>Time Out</th>
+                                <th>Status</th>
+                                <th>Method</th>
+                                <th>Confidence</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attTableBody">
+                            <tr>
+                                <td colspan="9" class="table-loading">Loading records...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span id="attCount">— records</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== TAB: USERS ===== -->
+        <section class="tab-content" id="tab-users">
+            <div class="page-header">
+                <h2>Registered Users</h2>
+                <p>Manage all biometrically enrolled users</p>
+            </div>
+            <div class="card">
+                <div class="card-header-row">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <input type="text" id="userSearch" class="inp-sm" placeholder="🔍 Search users...">
+                        <span id="userCountBadge" style="font-size:0.78rem;color:var(--text-muted)">— users</span>
+                    </div>
+                    <button class="btn-primary" id="btnOpenAddUser" onclick="openAddUserModal()">➕ Add User</button>
+                </div>
+                <div class="users-grid" id="usersGrid">
+                    <div class="loading-state">Loading users...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== ADD USER MODAL ===== -->
+        <div class="modal-overlay" id="addUserModal" style="display:none" onclick="closeAddUserModal(event)">
+            <div class="modal-box" onclick="event.stopPropagation()">
+                <div class="modal-header">
+                    <h3>➕ Add New User</h3>
+                    <button class="modal-close" onclick="closeAddUserModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>User ID *</label>
+                            <input type="text" id="muUserId" class="inp" placeholder="e.g. USR010">
+                        </div>
+                        <div class="form-group">
+                            <label>Full Name *</label>
+                            <input type="text" id="muName" class="inp" placeholder="e.g. Jane Doe">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="muEmail" class="inp" placeholder="user@company.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Department</label>
+                            <select id="muDept" class="inp">
+                                <option>Engineering</option>
+                                <option>Marketing</option>
+                                <option>HR</option>
+                                <option>Finance</option>
+                                <option>Operations</option>
+                                <option>Management</option>
+                                <option>IT</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <select id="muRole" class="inp">
+                            <option value="employee">Employee</option>
+                            <option value="manager">Manager</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="alert-box" id="muAlert" style="display:none"></div>
+                    <p style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">💡 Biometrics can be enrolled
+                        later via the Register User tab. Default password = User ID.</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-sm" onclick="closeAddUserModal()">Cancel</button>
+                    <button class="btn-primary" id="btnModalAddUser" onclick="modalAddUser()">
+                        <span id="muBtnText">✅ Add User</span>
+                        <div class="mini-spinner" id="muSpinner" style="display:none"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TOAST NOTIFICATION ===== -->
+        <div id="toastContainer"
+            style="position:fixed;bottom:28px;right:28px;z-index:9999;display:flex;flex-direction:column;gap:10px;">
+        </div>
+
+        <!-- ===== TAB: CHATBOT ===== -->
+        <section class="tab-content" id="tab-chatbot">
+            <div class="chatbot-wrapper">
+                <div class="chat-header">
+                    <div class="chat-bot-avatar">🤖</div>
+                    <div>
+                        <h3>RetinAI Assistant</h3>
+                        <p class="chat-status"><span class="live-dot"></span> Online — Ready to help</p>
+                    </div>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="chat-msg bot">
+                        <div class="msg-avatar">🤖</div>
+                        <div class="msg-bubble">
+                            <p>👋 Hello! I'm your <strong>RetinAI Assistant</strong>.</p>
+                            <p>I can help you with attendance queries, user registration, biometric troubleshooting, and
+                                system info.</p>
+                            <p>What would you like to know?</p>
+                            <div class="quick-replies" id="quickReplies">
+                                <button class="qr-btn" onclick="sendQuick('Who is present today?')">📋 Today's
+                                    Attendance</button>
+                                <button class="qr-btn" onclick="sendQuick('How do I register a user?')">➕ How to
+                                    Register</button>
+                                <button class="qr-btn" onclick="sendQuick('Show system statistics')">📊 System
+                                    Stats</button>
+                                <button class="qr-btn" onclick="sendQuick('How does iris recognition work?')">👁️ Iris
+                                    Recognition</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <div class="typing-indicator" id="typingIndicator" style="display:none">
+                        <span></span><span></span><span></span>
+                    </div>
+                    <div class="chat-input-row">
+                        <input type="text" id="chatInput" class="chat-inp"
+                            placeholder="Ask me anything about RetinAI..." maxlength="300">
+                        <button class="btn-send" id="btnSend" onclick="sendChatMessage()">➤</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="/static/js/dashboard.js"></script>
+    <link rel="stylesheet" href="/static/css/chatbot.css">
+    <script src="/static/js/chatbot-widget.js"></script>
+</body>
+
+</html>
